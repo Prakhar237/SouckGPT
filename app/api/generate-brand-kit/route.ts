@@ -11,6 +11,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   const { projectId } = await req.json();
   if (!projectId) {
     return new Response("Missing projectId", { status: 400 });
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
         /* ── Step 2: Extract structured signals via Gemini ──────────────── */
         const signalsRaw = await generateGeminiText(
           buildSignalsExtractionPrompt(fullReport)
-        );
+        , { clientApiKey });
         const signalsClean = signalsRaw.replace(/```json|```/g, "").trim();
 
         let signals;
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
         let logoMime: string | null = null;
 
         try {
-          const image = await generateImage(logoPrompt);
+          const image = await generateImage(logoPrompt, clientApiKey);
           logoUrl = await uploadGeneratedImage(
             image.base64,
             image.mimeType,

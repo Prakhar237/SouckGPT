@@ -7,6 +7,8 @@ import { supabaseAdmin } from "@/lib/supabase";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   try {
     const { projectId, description, assetLabel } = await req.json();
     if (!projectId || !description) {
@@ -27,7 +29,7 @@ export async function POST(req: NextRequest) {
       assetLabel: label,
     });
 
-    const image = await generateImage(prompt);
+    const image = await generateImage(prompt, clientApiKey);
     const url = await uploadGeneratedImage(image.base64, image.mimeType, projectId, label);
 
     const { data: asset } = await supabaseAdmin

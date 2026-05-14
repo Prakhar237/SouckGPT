@@ -10,6 +10,7 @@ import ImageGenerationLoader from "@/components/ImageGenerationLoader";
 import EditImageModal from "@/components/EditImageModal";
 import EmptyState from "@/components/EmptyState";
 import QuickActions from "@/components/QuickActions";
+import SettingsModal from "@/components/SettingsModal";
 import type { Project, ChatIntent } from "@/types";
 
 function timeBasedGreeting() {
@@ -41,17 +42,18 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [editTarget, setEditTarget] = useState<{ assetId: string; url: string } | null>(null);
   const [modifying, setModifying] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch("/api/projects")
+    apiFetch("/api/projects")
       .then((r) => r.json())
       .then((d) => setProjects(d.projects ?? []));
   }, []);
 
   useEffect(() => {
     if (!activeId) { setMessages([]); setStage("idle"); return; }
-    fetch(`/api/messages?projectId=${activeId}`)
+    apiFetch(`/api/messages?projectId=${activeId}`)
       .then((r) => r.json())
       .then((d) => {
         const list: ChatMessage[] = (d.messages ?? []).map(
@@ -70,12 +72,22 @@ export default function Home() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy, stage]);
 
+  
+  const apiFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const headers = new Headers(init?.headers || {});
+    const key = localStorage.getItem("gemini_api_key");
+    if (key) {
+      headers.set("x-gemini-api-key", key);
+    }
+    return fetch(input, { ...init, headers });
+  };
+
   const activeProject = projects.find((p) => p.id === activeId) || null;
 
   const createProject = async () => {
     const name = prompt("Project name (client name):", "New Client");
     if (!name) return;
-    const res = await fetch("/api/projects", {
+    const res = await apiFetch("/api/projects", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
     });
@@ -84,22 +96,22 @@ export default function Home() {
   };
 
   const deleteProject = async (id: string) => {
-    await fetch("/api/projects", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await apiFetch("/api/projects", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     setProjects((prev) => prev.filter((p) => p.id !== id));
     if (activeId === id) setActiveId(null);
   };
 
   const updateProjectMeta = async (id: string, name: string, websiteUrl?: string) => {
-    await fetch("/api/projects", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name, websiteUrl }) });
+    await apiFetch("/api/projects", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name, websiteUrl }) });
     setProjects((prev) => prev.map((p) => p.id === id ? { ...p, name, website_url: websiteUrl ?? p.website_url } : p));
   };
 
   const persistUserMessage = async (content: string, metadata?: Record<string, unknown>) => {
-    await fetch("/api/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId, role: "user", content, messageType: "text", metadata: metadata || null }) });
+    await apiFetch("/api/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId, role: "user", content, messageType: "text", metadata: metadata || null }) });
   };
 
   const persistAssistantMessage = async (content: string, messageType: string = "text") => {
-    await fetch("/api/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId, role: "assistant", content, messageType }) });
+    await apiFetch("/api/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId, role: "assistant", content, messageType }) });
   };
 
   const streamFromEndpoint = async (endpoint: string, body: Record<string, unknown>, placeholderId: string) => {
@@ -146,7 +158,7 @@ export default function Home() {
   };
 
   const streamBrandKit = async (projectId: string, placeholderId: string) => {
-    const response = await fetch("/api/generate-brand-kit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId }) });
+    const response = await apiFetch("/api/generate-brand-kit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId }) });
     if (!response.body) throw new Error("No response body");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -179,7 +191,7 @@ export default function Home() {
     const prev = stage; setBusy(true); setStage("generatingImage");
     const humanLabel = assetLabel.replace(/-/g, " ");
     try {
-      const res = await fetch("/api/generate-image", {
+      const res = await apiFetch("/api/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectId: activeId, description, assetLabel }),
@@ -197,7 +209,7 @@ export default function Home() {
     if (!activeId) return;
     const prev = stage; setBusy(true); setStage("generatingLogo");
     try {
-      const res = await fetch("/api/generate-logo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId }) });
+      const res = await apiFetch("/api/generate-logo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId }) });
       const data = await res.json();
       if (data.imageUrl) {
         setMessages((p) => [...p, { id: `a-img-${Date.now()}`, role: "assistant", content: "Here's your monogram logo.", message_type: "image", metadata: { asset_id: data.assetId, image_url: data.imageUrl, asset_type: "monogram" } }]);
@@ -211,7 +223,7 @@ export default function Home() {
     if (!activeId) return;
     const prev = stage; setBusy(true); setStage("generatingBoard");
     try {
-      const res = await fetch("/api/generate-brand-board", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId }) });
+      const res = await apiFetch("/api/generate-brand-board", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeId }) });
       const data = await res.json();
       if (data.imageUrl) {
         setMessages((p) => [...p, { id: `a-img-${Date.now()}`, role: "assistant", content: "Here's your brand board.", message_type: "image", metadata: { asset_id: data.assetId, image_url: data.imageUrl, asset_type: "brand_board" } }]);
@@ -298,7 +310,7 @@ export default function Home() {
       const names: string[] = []; const texts: string[] = [];
       for (const file of files) {
         const fd = new FormData(); fd.append("file", file); fd.append("projectId", activeId);
-        const res = await fetch("/api/upload-file", { method: "POST", body: fd });
+        const res = await apiFetch("/api/upload-file", { method: "POST", body: fd });
         const data = await res.json();
         if (data.file) { names.push(data.file.file_name); if (data.file.extracted_text) texts.push(`[${data.file.file_name}]\n${data.file.extracted_text.slice(0, 6000)}`); }
       }
@@ -369,7 +381,7 @@ export default function Home() {
           content: m.content || "",
         }));
 
-        const res = await fetch("/api/chat", {
+        const res = await apiFetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ projectId: activeId, message: text, conversationHistory }),
@@ -465,7 +477,7 @@ export default function Home() {
     if (!editTarget) return;
     setModifying(true);
     try {
-      const res = await fetch("/api/modify-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: editTarget.assetId, userChanges: changes }) });
+      const res = await apiFetch("/api/modify-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: editTarget.assetId, userChanges: changes }) });
       const data = await res.json();
       if (data.imageUrl) {
         setMessages((p) => [...p,
@@ -486,7 +498,7 @@ export default function Home() {
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden canvas-bg">
-      <Sidebar projects={projects} activeProjectId={activeId} onSelect={setActiveId} onCreate={createProject} onDelete={deleteProject} />
+      <Sidebar projects={projects} activeProjectId={activeId} onSelect={setActiveId} onCreate={createProject} onDelete={deleteProject} onOpenSettings={() => setShowSettings(true)} />
 
       <main className="relative z-10 flex flex-1 flex-col">
         <header className="relative z-10 flex items-center justify-between px-6 pt-5 pb-3">
@@ -545,6 +557,7 @@ export default function Home() {
       </main>
 
       <EditImageModal open={!!editTarget} onClose={() => !modifying && setEditTarget(null)} onSubmit={submitModification} currentImageUrl={editTarget?.url || ""} loading={modifying} />
+      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
     </div>
   );
 }

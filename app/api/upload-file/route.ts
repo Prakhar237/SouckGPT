@@ -29,6 +29,8 @@ async function extractText(buffer: Buffer, fileName: string, fileType: string): 
 }
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;

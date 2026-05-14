@@ -8,6 +8,8 @@ import type { BrandData } from "@/types";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   try {
     const { projectId, userInput } = await req.json();
     if (!projectId) {
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
     const data: BrandData = contextToBrandData(ctx);
 
     const prompt = buildBrandBoardPrompt(data, userInput || "");
-    const image = await generateImage(prompt);
+    const image = await generateImage(prompt, clientApiKey);
     const url = await uploadGeneratedImage(image.base64, image.mimeType, projectId, "brand_board");
 
     const { data: asset } = await supabaseAdmin

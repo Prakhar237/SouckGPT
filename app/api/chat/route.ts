@@ -17,6 +17,8 @@ const ACTION_INTENTS: ChatIntent[] = [
 ];
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   const { projectId, message, conversationHistory } = await req.json();
   if (!projectId || !message) {
     return new Response("Missing projectId or message", { status: 400 });
@@ -63,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // Step 1: Classify intent
-    const classificationRaw = await generateGeminiChat(history, systemPrompt);
+    const classificationRaw = await generateGeminiChat(history, systemPrompt, clientApiKey);
     const cleaned = classificationRaw.replace(/```json|```/g, "").trim();
 
     let classification: ChatResponse;

@@ -7,13 +7,14 @@ export type GeminiTool =
 
 interface GeminiOptions {
   tools?: GeminiTool[];
+  clientApiKey?: string | null;
 }
 
 export async function streamGeminiText(
   prompt: string,
   opts: GeminiOptions = {}
 ): Promise<ReadableStream<Uint8Array>> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = opts.clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const body: Record<string, unknown> = {
@@ -45,7 +46,7 @@ export async function generateGeminiText(
   prompt: string,
   opts: GeminiOptions = {}
 ): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = opts.clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const body: Record<string, unknown> = {
@@ -105,9 +106,10 @@ export function parseSSEChunk(chunk: string): string[] {
  */
 export async function generateGeminiChat(
   messages: { role: "user" | "model"; text: string }[],
-  systemInstruction?: string
+  systemInstruction?: string,
+  clientApiKey?: string | null
 ): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const contents = messages.map((m) => ({
@@ -151,9 +153,10 @@ export async function generateGeminiChat(
  */
 export async function streamGeminiChat(
   messages: { role: "user" | "model"; text: string }[],
-  systemInstruction?: string
+  systemInstruction?: string,
+  clientApiKey?: string | null
 ): Promise<ReadableStream<Uint8Array>> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const contents = messages.map((m) => ({

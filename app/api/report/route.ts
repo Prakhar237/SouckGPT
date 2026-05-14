@@ -7,6 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   const { projectId, additionalContext } = await req.json();
   if (!projectId) return new Response("Missing projectId", { status: 400 });
 
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest) {
         });
 
         try {
-          const extractionRaw = await generateGeminiText(buildExtractionPrompt(fullText));
+          const extractionRaw = await generateGeminiText(buildExtractionPrompt(fullText), { clientApiKey });
           const cleaned = extractionRaw.replace(/```json|```/g, "").trim();
           const parsed = JSON.parse(cleaned);
           if (report?.id) {

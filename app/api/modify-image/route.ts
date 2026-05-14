@@ -6,6 +6,8 @@ import { supabaseAdmin } from "@/lib/supabase";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   try {
     const { assetId, userChanges } = await req.json();
     if (!assetId || !userChanges) {
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
 
     const { base64, mimeType } = await fetchImageAsBase64(asset.image_url);
     const prompt = buildModifyPrompt(userChanges);
-    const image = await modifyImage(prompt, base64, mimeType);
+    const image = await modifyImage(prompt, base64, mimeType, clientApiKey);
     const url = await uploadGeneratedImage(
       image.base64,
       image.mimeType,

@@ -6,8 +6,8 @@ export interface GeneratedImage {
   mimeType: string;
 }
 
-export async function generateImage(prompt: string): Promise<GeneratedImage> {
-  const apiKey = process.env.GEMINI_API_KEY;
+export async function generateImage(prompt: string, clientApiKey?: string | null): Promise<GeneratedImage> {
+  const apiKey = clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const response = await fetch(
@@ -36,9 +36,10 @@ export async function generateImage(prompt: string): Promise<GeneratedImage> {
 export async function modifyImage(
   prompt: string,
   base64Image: string,
-  mimeType: string = "image/jpeg"
+  mimeType: string = "image/jpeg",
+  clientApiKey?: string | null
 ): Promise<GeneratedImage> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = clientApiKey || process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY not set");
 
   const response = await fetch(

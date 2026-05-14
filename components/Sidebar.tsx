@@ -20,6 +20,7 @@ interface SidebarProps {
   onSelect: (id: string) => void;
   onCreate: () => void;
   onDelete: (id: string) => void;
+  onOpenSettings?: () => void;
 }
 
 export default function Sidebar({
@@ -28,6 +29,7 @@ export default function Sidebar({
   onSelect,
   onCreate,
   onDelete,
+  onOpenSettings,
 }: SidebarProps) {
   const [query, setQuery] = useState("");
 
@@ -113,7 +115,7 @@ export default function Sidebar({
       </div>
 
       {/* User pill */}
-      <div className="m-3 flex items-center gap-3 rounded-xl border border-line bg-white/[0.03] px-2.5 py-2">
+      <div role="button" onClick={onOpenSettings} className="cursor-pointer m-3 flex items-center gap-3 rounded-xl border border-line bg-white/[0.03] px-2.5 py-2 transition-colors hover:bg-white/[0.06]">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-iris-violet to-iris-pink font-ui text-[12px] font-bold text-white">
           S
         </div>

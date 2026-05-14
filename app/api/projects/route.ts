@@ -14,6 +14,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const clientApiKey = req.headers.get("x-gemini-api-key");
+
   const { name, websiteUrl } = await req.json();
   const { data, error } = await supabaseAdmin
     .from("projects")
