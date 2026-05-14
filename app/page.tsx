@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import ChatBox from "@/components/ChatBox";
@@ -10,7 +10,7 @@ import ImageGenerationLoader from "@/components/ImageGenerationLoader";
 import EditImageModal from "@/components/EditImageModal";
 import EmptyState from "@/components/EmptyState";
 import QuickActions from "@/components/QuickActions";
-import SettingsModal from "@/components/SettingsModal";
+import ApiKeyGate from "@/components/ApiKeyGate";
 import type { Project, ChatIntent } from "@/types";
 
 function timeBasedGreeting() {
@@ -35,6 +35,7 @@ type Stage =
   | "chatting";
 
 export default function Home() {
+  const [apiKeyReady, setApiKeyReady] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -42,8 +43,14 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [editTarget, setEditTarget] = useState<{ assetId: string; url: string } | null>(null);
   const [modifying, setModifying] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleKeyVerified = useCallback(() => setApiKeyReady(true), []);
+
+  // Show the gate until a valid key is confirmed
+  if (!apiKeyReady) {
+    return <ApiKeyGate onKeyVerified={handleKeyVerified} />;
+  }
 
   useEffect(() => {
     apiFetch("/api/projects")
@@ -115,7 +122,7 @@ export default function Home() {
   };
 
   const streamFromEndpoint = async (endpoint: string, body: Record<string, unknown>, placeholderId: string) => {
-    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await apiFetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!response.body) throw new Error("No response body");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -498,7 +505,7 @@ export default function Home() {
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden canvas-bg">
-      <Sidebar projects={projects} activeProjectId={activeId} onSelect={setActiveId} onCreate={createProject} onDelete={deleteProject} onOpenSettings={() => setShowSettings(true)} />
+      <Sidebar projects={projects} activeProjectId={activeId} onSelect={setActiveId} onCreate={createProject} onDelete={deleteProject} onOpenSettings={() => { localStorage.removeItem("gemini_api_key"); setApiKeyReady(false); }} />
 
       <main className="relative z-10 flex flex-1 flex-col">
         <header className="relative z-10 flex items-center justify-between px-6 pt-5 pb-3">
@@ -557,7 +564,6 @@ export default function Home() {
       </main>
 
       <EditImageModal open={!!editTarget} onClose={() => !modifying && setEditTarget(null)} onSubmit={submitModification} currentImageUrl={editTarget?.url || ""} loading={modifying} />
-      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
     </div>
   );
 }
